@@ -49,4 +49,13 @@ private class CommissionRulesTest {
         Assert.areEqual(1, errors.size(), 'Expected exactly one error');
         Assert.areEqual(field, ((fflib_SObjectDomain.FieldError) errors[0]).field, 'Error on wrong field');
     }
+
+    @IsTest
+    static void newInstance_records_returnsCommissionRulesDomain() {
+        Assert.isInstanceOfType(
+            CommissionRules.newInstance(new List<Commission_Rule__c>{ new Commission_Rule__c() }),
+            CommissionRules.class,
+            'Application.Domain must build a CommissionRules domain'
+        );
+    }
 }

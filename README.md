@@ -4,6 +4,28 @@ Salesforce DX is a development approach that brings source-driven development, t
 
 This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
 
+## Architecture
+
+Sales Commission Engine follows the enterprise patterns from *Salesforce Platform Enterprise Architecture* (Andrew Fawcett), built on the vendored `fflib-apex-common` and `fflib-apex-mocks` libraries. Four layers:
+
+- **Selector**: all SOQL.
+- **Domain**: validation, defaults and trigger logic over a list of records; no SOQL or DML.
+- **Service**: orchestrates use cases and owns the transaction boundary.
+- **Unit of Work**: all DML, committed once per transaction.
+
+Triggers and controllers are thin entry points: a trigger has one line, `fflib_SObjectDomain.triggerHandler(<Domain>.class);`. Types are registered in `Application.cls`.
+
+| Class | Layer | Responsibility |
+|---|---|---|
+| `Application` | Factory | Registers selectors, domains, services and the Unit of Work object order |
+| `OpportunitiesSelector` | Selector | Queries opportunities by Id and won opportunities by Id |
+| `Opportunities` | Domain | Finds newly won opportunities on insert and update |
+| `CommissionRules` | Domain | Validates Min Amount <= Max Amount and Rate between 0 and 100 |
+| `PlanAssignments` | Domain | Requires a Seller on every plan assignment |
+| `OpportunitiesTrigger`, `CommissionRulesTrigger`, `PlanAssignmentsTrigger` | Entry point | Delegate to their Domain |
+
+Architecture decisions are recorded in [docs/adr/](docs/adr/).
+
 ## Prerequisites
 
 Before you start, make sure you have:

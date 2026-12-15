@@ -81,6 +81,11 @@
         <field>Commission__c.Status__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Plan_Assignment__c.Seller__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Commission Engine Sales</label>
     <objectPermissions>

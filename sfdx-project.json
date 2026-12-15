@@ -1,0 +1,11 @@
+{
+  "packageDirectories": [
+    { "path": "libs/apex-mocks" },
+    { "path": "libs/apex-common" },
+    { "path": "force-app", "default": true }
+  ],
+  "name": "commission-engine",
+  "namespace": "",
+  "sfdcLoginUrl": "https://login.salesforce.com",
+  "sourceApiVersion": "68.0"
+}

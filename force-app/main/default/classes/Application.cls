@@ -9,7 +9,9 @@ public with sharing class Application {
         });
 
         public static final fflib_Application.SelectorFactory Selector =
-        new fflib_Application.SelectorFactory(new Map<SObjectType, Type>{});
+        new fflib_Application.SelectorFactory(new Map<SObjectType, Type>{
+            Opportunity.SObjectType => OpportunitiesSelector.class
+        });
 
         public static final fflib_Application.DomainFactory Domain = 
         new fflib_Application.DomainFactory(Application.Selector, new Map<SObjectType, Type>{});

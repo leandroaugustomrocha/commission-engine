@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Seller__c</fullName>
+    <description>User who earns the commission.</description>
+    <inlineHelpText>Seller receiving this commission.</inlineHelpText>
+    <label>Seller</label>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Commissions</relationshipLabel>
+    <relationshipName>Commissions</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

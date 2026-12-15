@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Active__c</fullName>
+    <description>Marks the plan as available for commission calculation.</description>
+    <inlineHelpText>Only active plans are used to calculate commissions.</inlineHelpText>
+    <label>Active</label>
+    <defaultValue>false</defaultValue>
+    <type>Checkbox</type>
+</CustomField>

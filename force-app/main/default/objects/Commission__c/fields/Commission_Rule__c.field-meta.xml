@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Commission_Rule__c</fullName>
+    <description>Rule used to calculate the commission.</description>
+    <inlineHelpText>Plan rule applied in the calculation.</inlineHelpText>
+    <label>Commission Rule</label>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>Commission_Rule__c</referenceTo>
+    <relationshipLabel>Commissions</relationshipLabel>
+    <relationshipName>Commissions</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

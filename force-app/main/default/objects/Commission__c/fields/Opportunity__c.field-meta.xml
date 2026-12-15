@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Opportunity__c</fullName>
+    <description>Won opportunity that generated the commission. Deletion is restricted.</description>
+    <inlineHelpText>Opportunity this commission was calculated from.</inlineHelpText>
+    <label>Opportunity</label>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <referenceTo>Opportunity</referenceTo>
+    <relationshipLabel>Commissions</relationshipLabel>
+    <relationshipName>Commissions</relationshipName>
+    <required>true</required>
+    <type>Lookup</type>
+</CustomField>

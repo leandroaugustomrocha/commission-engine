@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Seller__c</fullName>
+    <description>User who earns commissions under the plan.</description>
+    <inlineHelpText>Seller assigned to this plan.</inlineHelpText>
+    <label>Seller</label>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Plan Assignments</relationshipLabel>
+    <relationshipName>Plan_Assignments</relationshipName>
+    <type>Lookup</type>
+</CustomField>

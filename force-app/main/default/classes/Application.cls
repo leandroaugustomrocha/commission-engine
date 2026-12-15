@@ -14,7 +14,10 @@ public with sharing class Application {
         });
 
         public static final fflib_Application.DomainFactory Domain = 
-        new fflib_Application.DomainFactory(Application.Selector, new Map<SObjectType, Type>{});
+        new fflib_Application.DomainFactory(Application.Selector, new Map<SObjectType, Type>{
+            Opportunity.SObjectType => Opportunities.Constructor.class,
+            Commission_Rule__c.SObjectType => CommissionRules.Constructor.class
+        });
 
         public static final fflib_Application.ServiceFactory Service =
         new fflib_Application.ServiceFactory(new Map<Type, Type>{});

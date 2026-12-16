@@ -4,7 +4,7 @@
     <description>Batch in which the commission is paid.</description>
     <inlineHelpText>Payout batch that includes this commission.</inlineHelpText>
     <label>Payout Batch</label>
-    <deleteConstraint>SetNull</deleteConstraint>
+    <deleteConstraint>Restrict</deleteConstraint>
     <referenceTo>Payout_Batch__c</referenceTo>
     <relationshipLabel>Commissions</relationshipLabel>
     <relationshipName>Commissions</relationshipName>

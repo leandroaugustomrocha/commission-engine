@@ -102,6 +102,69 @@ private class OpportunitiesTest {
             .calculateForOpportunities((Set<Id>) fflib_Match.anyObject());
     }
 
+    @IsTest
+    static void getNoLongerWonIds_wonToOpen_includesAll() {
+        Assert.areEqual(RECORD_COUNT, noLongerWonOnUpdate(true, false).size(), 'Won -> not won must be included');
+    }
+
+    @IsTest
+    static void getNoLongerWonIds_wonToWon_excludesAll() {
+        Assert.isTrue(noLongerWonOnUpdate(true, true).isEmpty(), 'Still won must not be included');
+    }
+
+    @IsTest
+    static void getNoLongerWonIds_openToOpen_excludesAll() {
+        Assert.isTrue(noLongerWonOnUpdate(false, false).isEmpty(), 'Never won must not be included');
+    }
+
+    @IsTest
+    static void onAfterUpdate_someNoLongerWon_reversesOnlyThose() {
+        // Arrange: first half goes won -> open, second half stays won
+        fflib_ApexMocks mocks = new fflib_ApexMocks();
+        ICommissionsService serviceMock = mockService(mocks);
+        List<Id> ids = newIds();
+        List<Opportunity> records = new List<Opportunity>();
+        Set<Id> expected = new Set<Id>();
+        for (Integer i = 0; i < RECORD_COUNT; i++) {
+            Boolean stillWon = i >= RECORD_COUNT / 2;
+            records.add(build(new List<Id>{ ids[i] }, stillWon)[0]);
+            if (!stillWon) {
+                expected.add(ids[i]);
+            }
+        }
+
+        // Act
+        fflib_SObjectDomain.Test.Database.onUpdate(records, new Map<Id, SObject>(build(ids, true)));
+        fflib_SObjectDomain.triggerHandler(Opportunities.class);
+
+        // Assert
+        ((ICommissionsService) mocks.verify(serviceMock, 1)).reverseForOpportunities(expected);
+        ((ICommissionsService) mocks.verify(serviceMock, mocks.never()))
+            .calculateForOpportunities((Set<Id>) fflib_Match.anyObject());
+    }
+
+    @IsTest
+    static void onAfterUpdate_noneNoLongerWon_neverReverses() {
+        // Arrange
+        fflib_ApexMocks mocks = new fflib_ApexMocks();
+        ICommissionsService serviceMock = mockService(mocks);
+        List<Id> ids = newIds();
+
+        // Act
+        fflib_SObjectDomain.Test.Database.onUpdate(build(ids, true), new Map<Id, SObject>(build(ids, true)));
+        fflib_SObjectDomain.triggerHandler(Opportunities.class);
+
+        // Assert
+        ((ICommissionsService) mocks.verify(serviceMock, mocks.never()))
+            .reverseForOpportunities((Set<Id>) fflib_Match.anyObject());
+    }
+
+    private static Set<Id> noLongerWonOnUpdate(Boolean wasWon, Boolean isWon) {
+        List<Id> ids = newIds();
+        Map<Id, SObject> existing = new Map<Id, SObject>(build(ids, wasWon));
+        return Opportunities.newInstance(build(ids, isWon)).getNoLongerWonIds(existing);
+    }
+
     private static ICommissionsService mockService(fflib_ApexMocks mocks) {
         ICommissionsService serviceMock = (ICommissionsService) mocks.mock(ICommissionsService.class);
         Application.Service.setMock(ICommissionsService.class, serviceMock);

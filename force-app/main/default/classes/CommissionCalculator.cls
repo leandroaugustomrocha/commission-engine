@@ -25,7 +25,9 @@ public inherited sharing class CommissionCalculator {
             }
             Plan_Assignment__c assignment = currentAssignment(opp);
             Commission_Rule__c rule = assignment == null ? null : matchingRule(assignment.Commission_Plan__c, opp.Amount);
-            if (rule == null) {
+            Decimal amount = rule == null ? null : (opp.Amount * rule.Rate__c / 100).setScale(2, RoundingMode.HALF_UP);
+            // A 0% band (or a negative opportunity amount) earns nothing; Commissions rejects non-positive commissions
+            if (amount == null || amount <= 0) {
                 continue;
             }
             commissions.add(new Commission__c(
@@ -35,7 +37,8 @@ public inherited sharing class CommissionCalculator {
                 Commission_Rule__c = rule.Id,
                 Base_Amount__c = opp.Amount,
                 Rate__c = rule.Rate__c,
-                Amount__c = (opp.Amount * rule.Rate__c / 100).setScale(2, RoundingMode.HALF_UP),
+                Amount__c = amount,
+                Type__c = 'Commission',
                 Status__c = 'Calculated'
             ));
         }

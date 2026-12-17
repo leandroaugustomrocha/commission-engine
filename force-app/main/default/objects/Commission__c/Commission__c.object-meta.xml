@@ -15,6 +15,7 @@
     <nameField>
         <label>Commission Number</label>
         <displayFormat>COM-{000000}</displayFormat>
+        <startingNumber>1</startingNumber>
         <type>AutoNumber</type>
     </nameField>
     <pluralLabel>Commissions</pluralLabel>

@@ -12,6 +12,10 @@ public inherited sharing class Opportunities extends fflib_SObjectDomain impleme
     }
 
     public override void onAfterUpdate(Map<Id, SObject> existingRecords) {
+        Set<Id> noLongerWon = getNoLongerWonIds(existingRecords);
+        if (!noLongerWon.isEmpty()) {
+            CommissionsService.reverseForOpportunities(noLongerWon);
+        }
         calculateCommissions(getNewlyWonIds(existingRecords));
     }
 
@@ -26,6 +30,18 @@ public inherited sharing class Opportunities extends fflib_SObjectDomain impleme
         for (Opportunity opp : (List<Opportunity>) Records) {
             Opportunity old = existingRecords == null ? null : (Opportunity) existingRecords.get(opp.Id);
             if (opp.IsWon && (old == null || !old.IsWon)) {
+                ids.add(opp.Id);
+            }
+        }
+        return ids;
+    }
+
+    // Was won and no longer is: reopened or moved to Closed Lost
+    public Set<Id> getNoLongerWonIds(Map<Id, SObject> existingRecords) {
+        Set<Id> ids = new Set<Id>();
+        for (Opportunity opp : (List<Opportunity>) Records) {
+            Opportunity old = (Opportunity) existingRecords.get(opp.Id);
+            if (!opp.IsWon && old != null && old.IsWon) {
                 ids.add(opp.Id);
             }
         }

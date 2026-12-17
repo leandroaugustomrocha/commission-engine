@@ -8,13 +8,17 @@ public inherited sharing class Opportunities extends fflib_SObjectDomain impleme
     }
 
     public override void onAfterInsert() {
-        Set<Id> ids = getNewlyWonIds(null);
-        // Etapa 6: CommissionsService.calculateForOpportunities(ids)
+        calculateCommissions(getNewlyWonIds(null));
     }
 
     public override void onAfterUpdate(Map<Id, SObject> existingRecords) {
-        Set<Id> ids = getNewlyWonIds(existingRecords);
-        // Etapa 6: CommissionsService.calculateForOpportunities(ids)
+        calculateCommissions(getNewlyWonIds(existingRecords));
+    }
+
+    private static void calculateCommissions(Set<Id> ids) {
+        if (!ids.isEmpty()) {
+            CommissionsService.calculateForOpportunities(ids);
+        }
     }
 
     public Set<Id> getNewlyWonIds(Map<Id, SObject> existingRecords) {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Entry_Date__c</fullName>
+    <description
+  >Accounting date of the ledger entry: the opportunity close date for a commission, the reversal date for a reversal. Decides which payout period the entry belongs to.</description>
+    <inlineHelpText
+  >Date that places this entry in a payout period.</inlineHelpText>
+    <label>Entry Date</label>
+    <required>false</required>
+    <type>Date</type>
+</CustomField>

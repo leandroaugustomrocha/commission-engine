@@ -1,0 +1,92 @@
+<template>
+  <lightning-card title="Simulador de comissão" icon-name="standard:currency">
+    <div class="slds-is-relative slds-p-horizontal_medium">
+      <lightning-input
+        data-id="amount"
+        type="number"
+        label="Valor da oportunidade"
+        formatter="currency"
+        step="0.01"
+        value={amount}
+        onchange={handleAmountChange}
+      ></lightning-input>
+      <lightning-input
+        data-id="closeDate"
+        type="date"
+        label="Data de fechamento"
+        value={closeDate}
+        onchange={handleCloseDateChange}
+      ></lightning-input>
+      <lightning-button
+        data-id="simulate"
+        class="slds-m-top_small"
+        variant="brand"
+        label="Simular"
+        disabled={isSimulateDisabled}
+        onclick={handleSimulate}
+      ></lightning-button>
+
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          data-id="spinner"
+          alternative-text="Simulando"
+          size="small"
+        ></lightning-spinner>
+      </template>
+
+      <template lwc:if={hasCommission}>
+        <div data-id="result" class="slds-m-top_medium">
+          <p class="slds-text-heading_small">
+            Comissão:&nbsp;
+            <lightning-formatted-number
+              data-id="commission-amount"
+              value={result.amount}
+              format-style="currency"
+              currency-code={currencyCode}
+            ></lightning-formatted-number>
+          </p>
+          <p>
+            Taxa:&nbsp;
+            <lightning-formatted-number
+              data-id="rate"
+              value={result.rate}
+              format-style="percent-fixed"
+              maximum-fraction-digits="2"
+            ></lightning-formatted-number>
+          </p>
+          <p>
+            Faixa: de&nbsp;
+            <lightning-formatted-number
+              data-id="band-min"
+              value={minAmount}
+              format-style="currency"
+              currency-code={currencyCode}
+            ></lightning-formatted-number>
+            <template lwc:if={hasMaxAmount}>
+              até
+              <lightning-formatted-number
+                data-id="band-max"
+                value={result.maxAmount}
+                format-style="currency"
+                currency-code={currencyCode}
+              ></lightning-formatted-number>
+            </template>
+            <template lwc:else> em diante</template>
+          </p>
+        </div>
+      </template>
+
+      <template lwc:if={noCommission}>
+        <p data-id="no-commission" class="slds-m-top_medium">
+          {result.message}
+        </p>
+      </template>
+
+      <template lwc:if={error}>
+        <p data-id="error" class="slds-m-top_medium slds-text-color_error">
+          {error}
+        </p>
+      </template>
+    </div>
+  </lightning-card>
+</template>

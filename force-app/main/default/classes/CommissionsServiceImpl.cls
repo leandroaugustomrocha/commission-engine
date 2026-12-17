@@ -46,7 +46,7 @@ public inherited sharing class CommissionsServiceImpl implements ICommissionsSer
     fflib_ISObjectUnitOfWork uow = Application.UnitOfWork.newInstance();
     for (
       Commission__c reversal : ledgerFor(opportunityIds)
-        .buildReversals(opportunityIds)
+        .buildReversals(opportunityIds, Date.today())
     ) {
       uow.registerNew(reversal);
     }

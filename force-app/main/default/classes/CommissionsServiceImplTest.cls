@@ -199,6 +199,7 @@ private class CommissionsServiceImplTest {
             Commission__c.Opportunity__c => opps[0].Id,
             Commission__c.Amount__c => -50.00,
             Commission__c.Type__c => 'Reversal',
+            Commission__c.Entry_Date__c => Date.today(),
             Commission__c.Reversal_Of__c => active.Id
           }
         )

@@ -53,6 +53,7 @@ public inherited sharing class CommissionCalculator {
           Rate__c = rule.Rate__c,
           Amount__c = amount,
           Type__c = 'Commission',
+          Entry_Date__c = opp.CloseDate,
           Status__c = 'Calculated'
         )
       );

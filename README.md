@@ -6,7 +6,7 @@ This project template gets you started with the tools and structure you need to 
 
 ## Architecture
 
-Sales Commission Engine follows the enterprise patterns from *Salesforce Platform Enterprise Architecture* (Andrew Fawcett), built on the vendored `fflib-apex-common` and `fflib-apex-mocks` libraries. Four layers:
+Sales Commission Engine follows the enterprise patterns from _Salesforce Platform Enterprise Architecture_ (Andrew Fawcett), built on the vendored `fflib-apex-common` and `fflib-apex-mocks` libraries. Four layers:
 
 - **Selector**: all SOQL.
 - **Domain**: validation, defaults and trigger logic over a list of records; no SOQL or DML.
@@ -15,21 +15,24 @@ Sales Commission Engine follows the enterprise patterns from *Salesforce Platfor
 
 Triggers and controllers are thin entry points: a trigger has one line, `fflib_SObjectDomain.triggerHandler(<Domain>.class);`. Types are registered in `Application.cls`.
 
-| Class | Layer | Responsibility |
-|---|---|---|
-| `Application` | Factory | Registers selectors, domains, services and the Unit of Work object order |
-| `OpportunitiesSelector` | Selector | Queries opportunities by Id and won opportunities by Id |
-| `PlanAssignmentsSelector` | Selector | Queries assignments of active plans by seller |
-| `CommissionRulesSelector` | Selector | Queries rules by plan |
-| `CommissionsSelector` | Selector | Queries commission ledger entries by opportunity |
-| `CommissionCalculator` | Domain logic | Picks the assignment and rule band and builds the commission records |
-| `Opportunities` | Domain | Finds newly won opportunities on insert and update |
-| `CommissionRules` | Domain | Validates Min Amount <= Max Amount and Rate between 0 and 100 |
-| `PlanAssignments` | Domain | Requires a Seller on every plan assignment |
-| `Commissions` | Domain | Requires Seller and Type; a commission is positive with no Reversal Of, a reversal is negative and points to the original |
-| `CommissionLedger` | Domain logic | Finds active (not reversed) commissions and builds reversal entries |
-| `CommissionsService` / `CommissionsServiceImpl` | Service | Calculates commissions for newly won opportunities (idempotent) and reverses them when an opportunity is no longer won |
-| `OpportunitiesTrigger`, `CommissionRulesTrigger`, `PlanAssignmentsTrigger`, `CommissionsTrigger` | Entry point | Delegate to their Domain |
+| Class                                                                                            | Layer        | Responsibility                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Application`                                                                                    | Factory      | Registers selectors, domains, services and the Unit of Work object order                                                                                       |
+| `OpportunitiesSelector`                                                                          | Selector     | Queries opportunities by Id and won opportunities by Id                                                                                                        |
+| `PlanAssignmentsSelector`                                                                        | Selector     | Queries assignments of active plans by seller                                                                                                                  |
+| `CommissionRulesSelector`                                                                        | Selector     | Queries rules by plan                                                                                                                                          |
+| `CommissionsSelector`                                                                            | Selector     | Queries commission ledger entries by opportunity                                                                                                               |
+| `CommissionCalculator`                                                                           | Domain logic | Picks the assignment and rule band and builds the commission records                                                                                           |
+| `Opportunities`                                                                                  | Domain       | Finds newly won opportunities on insert and update                                                                                                             |
+| `CommissionRules`                                                                                | Domain       | Validates Min Amount <= Max Amount and Rate between 0 and 100                                                                                                  |
+| `PlanAssignments`                                                                                | Domain       | Requires a Seller on every plan assignment                                                                                                                     |
+| `Commissions`                                                                                    | Domain       | Requires Seller and Type; a commission is positive with no Reversal Of, a reversal is negative and points to the original                                      |
+| `CommissionLedger`                                                                               | Domain logic | Finds active (not reversed) commissions and builds reversal entries                                                                                            |
+| `CommissionsService` / `CommissionsServiceImpl`                                                  | Service      | Calculates commissions for newly won opportunities (idempotent), reverses them when an opportunity is no longer won, and simulates a commission without saving |
+| `OpportunitiesTrigger`, `CommissionRulesTrigger`, `PlanAssignmentsTrigger`, `CommissionsTrigger` | Entry point  | Delegate to their Domain                                                                                                                                       |
+| `CommissionSimulatorController`                                                                  | Entry point  | `@AuraEnabled` simulate for the current user; turns errors into `AuraHandledException`                                                                         |
+| `CommissionSimulation`                                                                           | DTO          | Simulation result returned to the LWC                                                                                                                          |
+| `commissionSimulator` (LWC)                                                                      | UI           | Seller enters an amount and close date and sees the commission, rate and band (nothing is saved)                                                               |
 
 Architecture decisions are recorded in [docs/adr/](docs/adr/).
 
@@ -40,7 +43,7 @@ Before you start, make sure you have:
 - **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
 - **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
 - **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub. See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
 
 ## Project Structure
 
@@ -84,4 +87,3 @@ Transform your ideas into custom Lightning apps that extend CRM workflows direct
 - [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
 - [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
 - [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
-

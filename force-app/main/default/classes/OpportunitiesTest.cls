@@ -30,6 +30,84 @@ private class OpportunitiesTest {
         Assert.isTrue(result.isEmpty(), 'Inserted open must not be included');
     }
 
+    @IsTest
+    static void onAfterUpdate_someNewlyWon_calculatesOnlyNewlyWon() {
+        // Arrange: first half goes open -> won, second half was already won
+        fflib_ApexMocks mocks = new fflib_ApexMocks();
+        ICommissionsService serviceMock = mockService(mocks);
+        List<Id> ids = newIds();
+        List<Opportunity> records = build(ids, true);
+        Map<Id, SObject> existing = new Map<Id, SObject>();
+        Set<Id> expected = new Set<Id>();
+        for (Integer i = 0; i < RECORD_COUNT; i++) {
+            Boolean wasWon = i >= RECORD_COUNT / 2;
+            existing.put(ids[i], build(new List<Id>{ ids[i] }, wasWon)[0]);
+            if (!wasWon) {
+                expected.add(ids[i]);
+            }
+        }
+
+        // Act
+        fflib_SObjectDomain.Test.Database.onUpdate(records, existing);
+        fflib_SObjectDomain.triggerHandler(Opportunities.class);
+
+        // Assert
+        ((ICommissionsService) mocks.verify(serviceMock, 1)).calculateForOpportunities(expected);
+    }
+
+    @IsTest
+    static void onAfterUpdate_noneNewlyWon_neverCalculates() {
+        // Arrange
+        fflib_ApexMocks mocks = new fflib_ApexMocks();
+        ICommissionsService serviceMock = mockService(mocks);
+        List<Id> ids = newIds();
+
+        // Act
+        fflib_SObjectDomain.Test.Database.onUpdate(build(ids, false), new Map<Id, SObject>(build(ids, false)));
+        fflib_SObjectDomain.triggerHandler(Opportunities.class);
+
+        // Assert
+        ((ICommissionsService) mocks.verify(serviceMock, mocks.never()))
+            .calculateForOpportunities((Set<Id>) fflib_Match.anyObject());
+    }
+
+    @IsTest
+    static void onAfterInsert_won_calculatesAllIds() {
+        // Arrange
+        fflib_ApexMocks mocks = new fflib_ApexMocks();
+        ICommissionsService serviceMock = mockService(mocks);
+        List<Opportunity> records = build(newIds(), true);
+
+        // Act
+        fflib_SObjectDomain.Test.Database.onInsert(records);
+        fflib_SObjectDomain.triggerHandler(Opportunities.class);
+
+        // Assert
+        ((ICommissionsService) mocks.verify(serviceMock, 1))
+            .calculateForOpportunities(new Map<Id, Opportunity>(records).keySet());
+    }
+
+    @IsTest
+    static void onAfterInsert_open_neverCalculates() {
+        // Arrange
+        fflib_ApexMocks mocks = new fflib_ApexMocks();
+        ICommissionsService serviceMock = mockService(mocks);
+
+        // Act
+        fflib_SObjectDomain.Test.Database.onInsert(build(newIds(), false));
+        fflib_SObjectDomain.triggerHandler(Opportunities.class);
+
+        // Assert
+        ((ICommissionsService) mocks.verify(serviceMock, mocks.never()))
+            .calculateForOpportunities((Set<Id>) fflib_Match.anyObject());
+    }
+
+    private static ICommissionsService mockService(fflib_ApexMocks mocks) {
+        ICommissionsService serviceMock = (ICommissionsService) mocks.mock(ICommissionsService.class);
+        Application.Service.setMock(ICommissionsService.class, serviceMock);
+        return serviceMock;
+    }
+
     private static Set<Id> newlyWonOnUpdate(Boolean wasWon, Boolean isWon) {
         List<Id> ids = newIds();
         Map<Id, SObject> existing = new Map<Id, SObject>(build(ids, wasWon));

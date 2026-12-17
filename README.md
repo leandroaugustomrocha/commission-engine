@@ -19,10 +19,15 @@ Triggers and controllers are thin entry points: a trigger has one line, `fflib_S
 |---|---|---|
 | `Application` | Factory | Registers selectors, domains, services and the Unit of Work object order |
 | `OpportunitiesSelector` | Selector | Queries opportunities by Id and won opportunities by Id |
+| `PlanAssignmentsSelector` | Selector | Queries assignments of active plans by seller |
+| `CommissionRulesSelector` | Selector | Queries rules by plan |
+| `CommissionCalculator` | Domain logic | Picks the assignment and rule band and builds the commission records |
 | `Opportunities` | Domain | Finds newly won opportunities on insert and update |
 | `CommissionRules` | Domain | Validates Min Amount <= Max Amount and Rate between 0 and 100 |
 | `PlanAssignments` | Domain | Requires a Seller on every plan assignment |
-| `OpportunitiesTrigger`, `CommissionRulesTrigger`, `PlanAssignmentsTrigger` | Entry point | Delegate to their Domain |
+| `Commissions` | Domain | Requires a Seller on every commission |
+| `CommissionsService` / `CommissionsServiceImpl` | Service | Calculates and saves commissions for newly won opportunities |
+| `OpportunitiesTrigger`, `CommissionRulesTrigger`, `PlanAssignmentsTrigger`, `CommissionsTrigger` | Entry point | Delegate to their Domain |
 
 Architecture decisions are recorded in [docs/adr/](docs/adr/).
 

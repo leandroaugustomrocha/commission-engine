@@ -2,7 +2,7 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Status__c</fullName>
     <description>Commission lifecycle status.</description>
-    <inlineHelpText>Calculated, Approved, Paid or Reversed.</inlineHelpText>
+    <inlineHelpText>Payment cycle: Calculated, Approved or Paid.</inlineHelpText>
     <label>Status</label>
     <required>false</required>
     <valueSet>
@@ -23,11 +23,6 @@
                 <fullName>Paid</fullName>
                 <default>false</default>
                 <label>Paid</label>
-            </value>
-            <value>
-                <fullName>Reversed</fullName>
-                <default>false</default>
-                <label>Reversed</label>
             </value>
         </valueSetDefinition>
     </valueSet>

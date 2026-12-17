@@ -3,6 +3,10 @@ public with sharing class CommissionsService {
         service().calculateForOpportunities(opportunityIds);
     }
 
+    public static void reverseForOpportunities(Set<Id> opportunityIds) {
+        service().reverseForOpportunities(opportunityIds);
+    }
+
     private static ICommissionsService service() {
         return (ICommissionsService) Application.Service.newInstance(ICommissionsService.class);
     }

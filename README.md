@@ -21,12 +21,14 @@ Triggers and controllers are thin entry points: a trigger has one line, `fflib_S
 | `OpportunitiesSelector` | Selector | Queries opportunities by Id and won opportunities by Id |
 | `PlanAssignmentsSelector` | Selector | Queries assignments of active plans by seller |
 | `CommissionRulesSelector` | Selector | Queries rules by plan |
+| `CommissionsSelector` | Selector | Queries commission ledger entries by opportunity |
 | `CommissionCalculator` | Domain logic | Picks the assignment and rule band and builds the commission records |
 | `Opportunities` | Domain | Finds newly won opportunities on insert and update |
 | `CommissionRules` | Domain | Validates Min Amount <= Max Amount and Rate between 0 and 100 |
 | `PlanAssignments` | Domain | Requires a Seller on every plan assignment |
-| `Commissions` | Domain | Requires a Seller on every commission |
-| `CommissionsService` / `CommissionsServiceImpl` | Service | Calculates and saves commissions for newly won opportunities |
+| `Commissions` | Domain | Requires Seller and Type; a commission is positive with no Reversal Of, a reversal is negative and points to the original |
+| `CommissionLedger` | Domain logic | Finds active (not reversed) commissions and builds reversal entries |
+| `CommissionsService` / `CommissionsServiceImpl` | Service | Calculates commissions for newly won opportunities (idempotent) and reverses them when an opportunity is no longer won |
 | `OpportunitiesTrigger`, `CommissionRulesTrigger`, `PlanAssignmentsTrigger`, `CommissionsTrigger` | Entry point | Delegate to their Domain |
 
 Architecture decisions are recorded in [docs/adr/](docs/adr/).

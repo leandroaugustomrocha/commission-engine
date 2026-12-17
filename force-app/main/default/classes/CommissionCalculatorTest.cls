@@ -25,6 +25,7 @@ private class CommissionCalculatorTest {
             Assert.areEqual(5, c.Rate__c, 'Rate__c');
             Assert.areEqual(25.00, c.Amount__c, 'Amount__c');
             Assert.areEqual('Calculated', c.Status__c, 'Status__c');
+            Assert.areEqual('Commission', c.Type__c, 'Type__c');
         }
     }
 
@@ -43,6 +44,14 @@ private class CommissionCalculatorTest {
             currentAssignments(), new List<Commission_Rule__c>{ rule(PLAN, 1000, null, 5) }, 500);
 
         Assert.isTrue(result.isEmpty(), 'Amount below the first band must not generate a commission');
+    }
+
+    @IsTest
+    static void calculate_zeroRateBand_returnsNoCommission() {
+        List<Commission__c> result = calculateOne(
+            currentAssignments(), new List<Commission_Rule__c>{ rule(PLAN, 0, null, 0) }, 1000);
+
+        Assert.isTrue(result.isEmpty(), 'A 0% band earns nothing, so no commission entry is created');
     }
 
     @IsTest

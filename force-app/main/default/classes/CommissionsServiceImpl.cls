@@ -3,9 +3,15 @@ public inherited sharing class CommissionsServiceImpl implements ICommissionsSer
         if (opportunityIds == null || opportunityIds.isEmpty()) {
             return;
         }
+        // Idempotent: an opportunity that still has an active commission is not paid twice
+        Set<Id> toCalculate = opportunityIds.clone();
+        toCalculate.removeAll(ledgerFor(opportunityIds).opportunitiesWithActiveCommission());
+        if (toCalculate.isEmpty()) {
+            return;
+        }
         fflib_ISObjectUnitOfWork uow = Application.UnitOfWork.newInstance();
 
-        List<Opportunity> opps = OpportunitiesSelector.newInstance().selectWonById(opportunityIds);
+        List<Opportunity> opps = OpportunitiesSelector.newInstance().selectWonById(toCalculate);
 
         Set<Id> sellerIds = new Set<Id>();
         for (Opportunity opp : opps) {
@@ -23,5 +29,20 @@ public inherited sharing class CommissionsServiceImpl implements ICommissionsSer
             uow.registerNew(commission);
         }
         uow.commitWork();
+    }
+
+    public void reverseForOpportunities(Set<Id> opportunityIds) {
+        if (opportunityIds == null || opportunityIds.isEmpty()) {
+            return;
+        }
+        fflib_ISObjectUnitOfWork uow = Application.UnitOfWork.newInstance();
+        for (Commission__c reversal : ledgerFor(opportunityIds).buildReversals(opportunityIds)) {
+            uow.registerNew(reversal);
+        }
+        uow.commitWork();
+    }
+
+    private static CommissionLedger ledgerFor(Set<Id> opportunityIds) {
+        return new CommissionLedger(CommissionsSelector.newInstance().selectByOpportunityIds(opportunityIds));
     }
 }

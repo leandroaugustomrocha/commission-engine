@@ -12,7 +12,8 @@ public with sharing class Application {
         new fflib_Application.SelectorFactory(new Map<SObjectType, Type>{
             Opportunity.SObjectType => OpportunitiesSelector.class,
             Plan_Assignment__c.SObjectType => PlanAssignmentsSelector.class,
-            Commission_Rule__c.SObjectType => CommissionRulesSelector.class
+            Commission_Rule__c.SObjectType => CommissionRulesSelector.class,
+            Commission__c.SObjectType => CommissionsSelector.class
         });
 
         public static final fflib_Application.DomainFactory Domain = 

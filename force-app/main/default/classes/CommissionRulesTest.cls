@@ -25,7 +25,7 @@ private class CommissionRulesTest {
         fflib_SObjectDomain.Test.Database.onInsert(new List<Commission_Rule__c>{
             new Commission_Rule__c(Min_Amount__c = 100, Max_Amount__c = 100, Rate__c = 0),
             new Commission_Rule__c(Min_Amount__c = 100, Rate__c = 100),
-            new Commission_Rule__c()
+            new Commission_Rule__c(Rate__c = 5)
         });
         fflib_SObjectDomain.triggerHandler(CommissionRules.class);
 
@@ -37,6 +37,28 @@ private class CommissionRulesTest {
         Id ruleId = fflib_IDGenerator.generate(Commission_Rule__c.SObjectType);
         fflib_SObjectDomain.Test.Database.onUpdate(
             new List<Commission_Rule__c>{ new Commission_Rule__c(Id = ruleId, Rate__c = -1) },
+            new Map<Id, SObject>{ ruleId => new Commission_Rule__c(Id = ruleId, Rate__c = 5) }
+        );
+        fflib_SObjectDomain.triggerHandler(CommissionRules.class);
+
+        assertSingleError(Commission_Rule__c.Rate__c);
+    }
+
+    @IsTest
+    static void onValidate_insertWithoutRate_errorOnRate() {
+        fflib_SObjectDomain.Test.Database.onInsert(new List<Commission_Rule__c>{
+            new Commission_Rule__c(Min_Amount__c = 0, Max_Amount__c = 1000)
+        });
+        fflib_SObjectDomain.triggerHandler(CommissionRules.class);
+
+        assertSingleError(Commission_Rule__c.Rate__c);
+    }
+
+    @IsTest
+    static void onValidate_updateRemovingRate_errorOnRate() {
+        Id ruleId = fflib_IDGenerator.generate(Commission_Rule__c.SObjectType);
+        fflib_SObjectDomain.Test.Database.onUpdate(
+            new List<Commission_Rule__c>{ new Commission_Rule__c(Id = ruleId) },
             new Map<Id, SObject>{ ruleId => new Commission_Rule__c(Id = ruleId, Rate__c = 5) }
         );
         fflib_SObjectDomain.triggerHandler(CommissionRules.class);

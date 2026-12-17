@@ -21,7 +21,10 @@ public inherited sharing class CommissionRules extends fflib_SObjectDomain imple
                 rule.addError(Commission_Rule__c.Min_Amount__c,
                     error('Min Amount must be less than or equal to Max Amount.', rule, Commission_Rule__c.Min_Amount__c));
             }
-            if (rule.Rate__c != null && (rule.Rate__c < 0 || rule.Rate__c > 100)) {
+            if (rule.Rate__c == null) {
+                rule.addError(Commission_Rule__c.Rate__c,
+                    error('Rate is required.', rule, Commission_Rule__c.Rate__c));
+            } else if (rule.Rate__c < 0 || rule.Rate__c > 100) {
                 rule.addError(Commission_Rule__c.Rate__c,
                     error('Rate must be between 0 and 100.', rule, Commission_Rule__c.Rate__c));
             }

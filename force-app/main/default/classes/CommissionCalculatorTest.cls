@@ -38,6 +38,14 @@ private class CommissionCalculatorTest {
     }
 
     @IsTest
+    static void calculate_amountBelowFirstRange_returnsNoCommission() {
+        List<Commission__c> result = calculateOne(
+            currentAssignments(), new List<Commission_Rule__c>{ rule(PLAN, 1000, null, 5) }, 500);
+
+        Assert.isTrue(result.isEmpty(), 'Amount below the first band must not generate a commission');
+    }
+
+    @IsTest
     static void calculate_amountAtMax_fallsInNextBand() {
         List<Commission__c> result = calculateOne(currentAssignments(), twoBands(), 1000);
 

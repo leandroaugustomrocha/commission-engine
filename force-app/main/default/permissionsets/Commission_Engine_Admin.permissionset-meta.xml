@@ -8,6 +8,10 @@
         <apexClass>CommissionSimulatorController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>PayoutBatchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description
   >Full access (CRUD, View/Modify All and field access) to all Commission Engine objects.</description>
     <fieldPermissions>

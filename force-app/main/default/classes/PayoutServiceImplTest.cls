@@ -211,6 +211,147 @@ private class PayoutServiceImplTest {
       .commitWork();
   }
 
+  // ---------- getSummary ----------
+
+  @IsTest
+  static void getSummary_pendingBatch_returnsStatusTotalCountAndNextAction() {
+    // Arrange
+    Payout_Batch__c pending = batch(PayoutBatches.STATUS_PENDING_APPROVAL);
+    pending.Total_Amount__c = 100;
+    stub(pending, new List<Commission__c>{ entry(100), entry(50), entry(-50) });
+
+    // Act
+    PayoutBatchSummary summary = PayoutService.getSummary(batchId);
+
+    // Assert
+    Assert.areEqual('Pending Approval', summary.status, 'status');
+    Assert.areEqual(100, summary.totalAmount, 'totalAmount');
+    Assert.areEqual(3, summary.commissionCount, 'commissionCount');
+    Assert.areEqual('approve', summary.nextAction, 'nextAction');
+    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, mocks.never()))
+      .commitWork();
+  }
+
+  @IsTest
+  static void getSummary_draftWithoutTotal_zeroTotalAndPrepare() {
+    // Arrange
+    stub(batch(PayoutBatches.STATUS_DRAFT), new List<Commission__c>());
+
+    // Act
+    PayoutBatchSummary summary = PayoutService.getSummary(batchId);
+
+    // Assert
+    Assert.areEqual(0, summary.totalAmount, 'A new batch has no total yet');
+    Assert.areEqual(0, summary.commissionCount, 'commissionCount');
+    Assert.areEqual('prepare', summary.nextAction, 'nextAction');
+  }
+
+  @IsTest
+  static void getSummary_paidBatch_noNextAction() {
+    // Arrange
+    stub(batch(PayoutBatches.STATUS_PAID), new List<Commission__c>());
+
+    // Act
+    PayoutBatchSummary summary = PayoutService.getSummary(batchId);
+
+    // Assert
+    Assert.isNull(summary.nextAction, 'A paid batch offers no action');
+  }
+
+  @IsTest
+  static void getSummary_batchNotFound_throws() {
+    // Arrange
+    stub(null, new List<Commission__c>());
+
+    // Act
+    String message;
+    try {
+      PayoutService.getSummary(batchId);
+    } catch (PayoutService.PayoutServiceException e) {
+      message = e.getMessage();
+    }
+
+    // Assert
+    Assert.areEqual('Lote de pagamento não encontrado.', message, 'message');
+  }
+
+  // ---------- runAction ----------
+
+  @IsTest
+  static void runAction_prepare_preparesDraftBatch() {
+    // Arrange
+    stub(
+      batch(PayoutBatches.STATUS_DRAFT),
+      new List<Commission__c>{ entry(10) }
+    );
+
+    // Act
+    PayoutService.runAction(batchId, 'prepare');
+
+    // Assert
+    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, 1))
+      .registerDirty(
+        fflib_Match.sObjectWith(
+          new Map<SObjectField, Object>{
+            Payout_Batch__c.Total_Amount__c => 10,
+            Payout_Batch__c.Status__c => 'Pending Approval'
+          }
+        )
+      );
+    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, 1)).commitWork();
+  }
+
+  @IsTest
+  static void runAction_approve_approvesPendingBatch() {
+    // Arrange
+    stub(
+      batch(PayoutBatches.STATUS_PENDING_APPROVAL),
+      new List<Commission__c>{ entry(10) }
+    );
+
+    // Act
+    PayoutService.runAction(batchId, 'approve');
+
+    // Assert
+    assertAdvancedTo('Approved', 1);
+  }
+
+  @IsTest
+  static void runAction_markPaid_paysApprovedBatch() {
+    // Arrange
+    stub(
+      batch(PayoutBatches.STATUS_APPROVED),
+      new List<Commission__c>{ entry(10) }
+    );
+
+    // Act
+    PayoutService.runAction(batchId, 'markPaid');
+
+    // Assert
+    assertAdvancedTo('Paid', 1);
+  }
+
+  @IsTest
+  static void runAction_unknownAction_throwsAndNeverCommits() {
+    // Arrange
+    stub(batch(PayoutBatches.STATUS_DRAFT), new List<Commission__c>());
+
+    // Act
+    String message;
+    try {
+      PayoutService.runAction(batchId, 'export');
+    } catch (PayoutService.PayoutServiceException e) {
+      message = e.getMessage();
+    }
+
+    // Assert
+    Assert.areEqual('Ação desconhecida: export.', message, 'message');
+    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, mocks.never()))
+      .registerDirty(fflib_Match.anySObject());
+    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, mocks.never()))
+      .commitWork();
+  }
+
   // ---------- helpers ----------
 
   private static void assertAdvancedTo(String status, Integer entryCount) {

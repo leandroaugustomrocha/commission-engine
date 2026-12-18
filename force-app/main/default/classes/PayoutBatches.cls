@@ -13,6 +13,13 @@ public inherited sharing class PayoutBatches extends fflib_SObjectDomain impleme
     STATUS_PAID => STATUS_EXPORTED
   };
 
+  // PayoutService action that moves a batch out of each status
+  private static final Map<String, String> NEXT_ACTION = new Map<String, String>{
+    STATUS_DRAFT => 'prepare',
+    STATUS_PENDING_APPROVAL => 'approve',
+    STATUS_APPROVED => 'markPaid'
+  };
+
   public static IPayoutBatches newInstance(List<Payout_Batch__c> records) {
     return (IPayoutBatches) Application.Domain.newInstance(records);
   }
@@ -26,6 +33,11 @@ public inherited sharing class PayoutBatches extends fflib_SObjectDomain impleme
     String toStatus
   ) {
     return fromStatus != null && NEXT_STATUS.get(fromStatus) == toStatus;
+  }
+
+  // Null when the batch has no further action (Paid, Exported or unknown)
+  public static String nextAction(String status) {
+    return NEXT_ACTION.get(status);
   }
 
   public override void onValidate() {

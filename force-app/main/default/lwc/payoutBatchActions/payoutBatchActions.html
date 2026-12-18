@@ -1,0 +1,49 @@
+<template>
+  <lightning-card title="Lote de pagamento" icon-name="standard:currency">
+    <div class="slds-is-relative slds-p-horizontal_medium">
+      <template lwc:if={summary}>
+        <p>Status:&nbsp;<span data-id="status">{summary.status}</span></p>
+        <p>
+          Comissões:&nbsp;<span data-id="count">{summary.commissionCount}</span>
+        </p>
+        <p>
+          Total:&nbsp;
+          <lightning-formatted-number
+            data-id="total"
+            value={summary.totalAmount}
+            format-style="currency"
+            currency-code={currencyCode}
+          ></lightning-formatted-number>
+        </p>
+
+        <template lwc:if={actionLabel}>
+          <lightning-button
+            data-id="action"
+            class="slds-m-top_small"
+            variant="brand"
+            label={actionLabel}
+            disabled={isLoading}
+            onclick={handleAction}
+          ></lightning-button>
+        </template>
+        <template lwc:if={hasNoAction}>
+          <p data-id="no-action" class="slds-m-top_small">
+            Nenhuma ação disponível
+          </p>
+        </template>
+      </template>
+
+      <template lwc:if={error}>
+        <p data-id="error" class="slds-text-color_error">{error}</p>
+      </template>
+
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          data-id="spinner"
+          alternative-text="Processando"
+          size="small"
+        ></lightning-spinner>
+      </template>
+    </div>
+  </lightning-card>
+</template>

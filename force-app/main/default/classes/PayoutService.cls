@@ -11,6 +11,14 @@ public with sharing class PayoutService {
     service().markPaid(batchId);
   }
 
+  public static PayoutBatchSummary getSummary(Id batchId) {
+    return service().getSummary(batchId);
+  }
+
+  public static void runAction(Id batchId, String action) {
+    service().runAction(batchId, action);
+  }
+
   private static IPayoutService service() {
     return (IPayoutService) Application.Service.newInstance(
       IPayoutService.class

@@ -1,99 +1,141 @@
-# Salesforce DX Project
+# Sales Commission Engine
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+**English** | [Português](README.pt-BR.md)
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+Sales Commission Engine — a native Salesforce commission engine built with Apex Enterprise Patterns (fflib).
+
+[![CI](https://github.com/leandroaugustomrocha/commission-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/leandroaugustomrocha/commission-engine/actions/workflows/ci.yml)
+![Apex](https://img.shields.io/badge/Apex-API%2068.0-00A1E0?logo=salesforce&logoColor=white)
+![LWC](https://img.shields.io/badge/LWC-Jest-00A1E0?logo=salesforce&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+## Screenshots
+
+| Commission simulator                               | Payout batch                                  |
+| -------------------------------------------------- | --------------------------------------------- |
+| ![Commission simulator](docs/images/simulador.png) | ![Payout batch](docs/images/payout-batch.png) |
+
+![Demo](docs/images/demo.gif)
+
+## What it does
+
+- **Automatic calculation by bands:** when an opportunity is won, the seller's active plan and the matching amount band set the commission.
+- **Append-only reversals:** when a won opportunity is reopened, its commissions are reversed with negative entries; nothing is edited or deleted.
+- **Simulator:** a seller enters an amount and close date and sees the commission, rate and band, without saving anything.
+- **Period close and payout:** a payout batch gathers the period's entries and moves through Draft → Pending Approval → Approved → Paid.
+- **ERP export:** a paid batch is sent to an external ERP over REST in the background, and every call is logged.
 
 ## Architecture
 
-Sales Commission Engine follows the enterprise patterns from _Salesforce Platform Enterprise Architecture_ (Andrew Fawcett), built on the vendored `fflib-apex-common` and `fflib-apex-mocks` libraries. Four layers:
+The code follows _Salesforce Platform Enterprise Architecture_ (Andrew Fawcett) on the vendored `fflib-apex-common` and `fflib-apex-mocks`. Triggers have one line and delegate to their Domain; types are registered in `Application.cls`.
 
-- **Selector**: all SOQL.
-- **Domain**: validation, defaults and trigger logic over a list of records; no SOQL or DML.
-- **Service**: orchestrates use cases and owns the transaction boundary.
-- **Unit of Work**: all DML, committed once per transaction.
+```mermaid
+flowchart LR
+    T[OpportunitiesTrigger] --> D[Opportunities<br/>Domain]
+    D --> S[CommissionsService]
+    LWC[commissionSimulator /<br/>payoutBatchActions] --> C[Controllers]
+    C --> S
+    C --> PS[PayoutService]
+    S --> SEL[Selectors]
+    S --> CALC[CommissionCalculator /<br/>CommissionLedger]
+    PS --> SEL
+    S --> UOW[Unit of Work]
+    PS --> UOW
+    UOW --> DB[(Salesforce DB)]
+    PS -- export --> Q[PayoutExportJob<br/>Queueable]
+    Q --> EC[ErpPayoutClientImpl]
+    EC --> NC[Named Credential<br/>ERP_API]
+    NC --> ERP[(External ERP)]
+    Q --> UOW
+```
 
-Triggers and controllers are thin entry points: a trigger has one line, `fflib_SObjectDomain.triggerHandler(<Domain>.class);`. Types are registered in `Application.cls`.
+| Layer            | Responsibility                                                   | Classes                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Selector**     | All SOQL                                                         | `OpportunitiesSelector`, `PlanAssignmentsSelector`, `CommissionRulesSelector`, `CommissionsSelector`, `PayoutBatchesSelector`                                          |
+| **Domain**       | Validation and trigger logic over a list of records; no SOQL/DML | `Opportunities`, `CommissionRules`, `PlanAssignments`, `Commissions`, `PayoutBatches`; pure logic in `CommissionCalculator`, `CommissionLedger`, `PayoutExportPayload` |
+| **Service**      | Use cases and the transaction boundary                           | `CommissionsService` / `CommissionsServiceImpl`, `PayoutService` / `PayoutServiceImpl`; ERP gateway `IErpPayoutClient` / `ErpPayoutClientImpl`                         |
+| **Unit of Work** | All DML, one `commitWork()` per transaction                      | `fflib_SObjectUnitOfWork`, built by `Application.UnitOfWork`                                                                                                           |
+| Entry points     | Thin: delegate to the Service                                    | Triggers, `CommissionSimulatorController`, `PayoutBatchController`, `PayoutExportJob`; LWCs `commissionSimulator` and `payoutBatchActions`                             |
 
-| Class                                                                                                                    | Layer        | Responsibility                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Application`                                                                                                            | Factory      | Registers selectors, domains, services and the Unit of Work object order                                                                                                                                          |
-| `OpportunitiesSelector`                                                                                                  | Selector     | Queries opportunities by Id and won opportunities by Id                                                                                                                                                           |
-| `PlanAssignmentsSelector`                                                                                                | Selector     | Queries assignments of active plans by seller                                                                                                                                                                     |
-| `CommissionRulesSelector`                                                                                                | Selector     | Queries rules by plan                                                                                                                                                                                             |
-| `CommissionsSelector`                                                                                                    | Selector     | Queries commission ledger entries by opportunity, by payout batch, and unbatched Calculated entries of a period                                                                                                   |
-| `PayoutBatchesSelector`                                                                                                  | Selector     | Queries payout batches by Id                                                                                                                                                                                      |
-| `CommissionCalculator`                                                                                                   | Domain logic | Picks the assignment and rule band and builds the commission records                                                                                                                                              |
-| `Opportunities`                                                                                                          | Domain       | Finds newly won opportunities on insert and update                                                                                                                                                                |
-| `CommissionRules`                                                                                                        | Domain       | Validates Min Amount <= Max Amount and Rate between 0 and 100                                                                                                                                                     |
-| `PlanAssignments`                                                                                                        | Domain       | Requires a Seller on every plan assignment                                                                                                                                                                        |
-| `Commissions`                                                                                                            | Domain       | Requires Seller and Type; a commission is positive with no Reversal Of, a reversal is negative and points to the original                                                                                         |
-| `CommissionLedger`                                                                                                       | Domain logic | Finds active (not reversed) commissions and builds reversal entries                                                                                                                                               |
-| `CommissionsService` / `CommissionsServiceImpl`                                                                          | Service      | Calculates commissions for newly won opportunities (idempotent), reverses them when an opportunity is no longer won, and simulates a commission without saving                                                    |
-| `PayoutBatches`                                                                                                          | Domain       | Requires the period (start <= end), starts as Draft, allows only Draft → Pending Approval → Approved → Paid → Exported, locks the period outside Draft, and names the next action for each status (Paid → export) |
-| `PayoutService` / `PayoutServiceImpl`                                                                                    | Service      | Prepares a batch (binds and totals the period entries), approves it and marks it paid, moving its entries along; queues the ERP export of a Paid batch; returns the batch summary and runs an action by name      |
-| `PayoutExportPayload`                                                                                                    | Domain logic | Builds the ERP JSON: batch, period, total and one net line per seller (no SOQL, DML or callout)                                                                                                                   |
-| `IErpPayoutClient` / `ErpPayoutClientImpl`                                                                               | Gateway      | POSTs the JSON to `callout:ERP_API/post` (20 s timeout) and returns an `ErpResponse`                                                                                                                              |
-| `PayoutExportJob`                                                                                                        | Queueable    | Sends a still-Paid batch to the ERP, always logs the call in `Integration_Log__c`, and on success moves the batch to Exported with the ERP reference; commits once after the callout                              |
-| `OpportunitiesTrigger`, `CommissionRulesTrigger`, `PlanAssignmentsTrigger`, `CommissionsTrigger`, `PayoutBatchesTrigger` | Entry point  | Delegate to their Domain                                                                                                                                                                                          |
-| `CommissionSimulatorController`                                                                                          | Entry point  | `@AuraEnabled` simulate for the current user; turns errors into `AuraHandledException`                                                                                                                            |
-| `CommissionSimulation`                                                                                                   | DTO          | Simulation result returned to the LWC                                                                                                                                                                             |
-| `PayoutBatchController`                                                                                                  | Entry point  | `@AuraEnabled` summary (cacheable) and action for a payout batch; Admin permission set only                                                                                                                       |
-| `PayoutBatchSummary`                                                                                                     | DTO          | Batch status, total, commission count and next action returned to the LWC                                                                                                                                         |
-| `ErpResponse`                                                                                                            | DTO          | Status code, body, success (2xx) and ERP reference of one ERP call                                                                                                                                                |
-| `commissionSimulator` (LWC)                                                                                              | UI           | Seller enters an amount and close date and sees the commission, rate and band (nothing is saved)                                                                                                                  |
-| `payoutBatchActions` (LWC)                                                                                               | UI           | On the payout batch page, shows status, count and total and offers the next action button                                                                                                                         |
+## Data model
 
-Architecture decisions are recorded in [docs/adr/](docs/adr/).
+```mermaid
+erDiagram
+    Commission_Plan__c ||--o{ Commission_Rule__c : "master-detail"
+    Commission_Plan__c ||--o{ Plan_Assignment__c : "master-detail"
+    User ||--o{ Plan_Assignment__c : "Seller (lookup)"
+    Opportunity ||--o{ Commission__c : "lookup (Restrict)"
+    User ||--o{ Commission__c : "Seller (lookup)"
+    Commission_Rule__c ||--o{ Commission__c : "lookup (Restrict)"
+    Payout_Batch__c ||--o{ Commission__c : "lookup (Restrict)"
+    Commission__c ||--o{ Commission__c : "Reversal Of (lookup)"
+    Payout_Batch__c ||--o{ Integration_Log__c : "lookup (Restrict)"
+```
 
-## Prerequisites
+The six custom objects are `Commission_Plan__c`, `Commission_Rule__c`, `Plan_Assignment__c`, `Commission__c`, `Payout_Batch__c` and `Integration_Log__c`. Lookups out of financial records use Restrict, so nothing is deleted in cascade.
 
-Before you start, make sure you have:
+## Key decisions
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub. See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+- [ADR 0001 — Vendor fflib-apex-common and fflib-apex-mocks](docs/adr/0001-vendor-fflib.md): the libraries are copied into `libs/` with the source commit recorded, so clone and CI need no extra steps.
+- [ADR 0003 — Commissions as an append-only ledger](docs/adr/0003-append-only-commission-ledger.md): commissions are never edited or deleted; undoing one is a negative reversal entry.
 
-## Project Structure
+## Testing
 
-Your DX project follows this structure:
+Three levels of Apex tests, plus Jest:
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+1. **Service:** ApexMocks only. Selectors, Unit of Work and the ERP client are mocked; no SOQL, DML or callout.
+2. **Domain:** no DML, through `fflib_SObjectDomain.Test.Database`, with 200 records per scenario.
+3. **Integration:** the minimum with real DML: selectors, the end-to-end payout flow and the ERP export with `HttpCalloutMock`.
+4. **LWC:** Jest with `@salesforce/sfdx-lwc-jest`, covering success, error and empty states.
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+Current numbers: <!-- atualizar --> Apex tests passing and 94% org-wide coverage in the last `RunLocalTests` (includes the vendored fflib tests); 21 Jest tests.
 
-## Get Started
+## Run it yourself
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+Requires the Salesforce CLI and a Dev Hub.
 
-## Common Salesforce CLI Commands
+```bash
+sf org login web --set-default-dev-hub --alias devhub
+sf org create scratch --definition-file config/project-scratch-def.json --alias commission --set-default --duration-days 7
+sf project deploy start
+sf org assign permset --name Commission_Engine_Admin
+sf apex run --file scripts/apex/seed-demo.apex
+sf org open
+```
 
-Here are common CLI commands that you'll use the most:
+`seed-demo.apex` creates an active plan with two bands, assigns it to you and creates an open opportunity for you to win from the UI.
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+## Project structure
 
-## Use Agentforce Vibes to Build Lightning Apps
+```text
+force-app/main/default/   Project metadata: objects, Apex, LWC, permission sets, app
+libs/                     Vendored fflib-apex-common and fflib-apex-mocks (BSD licenses)
+specs/                    One spec per feature branch
+docs/adr/                 Architecture decision records
+docs/images/              Screenshots
+.claude/skills/           Claude Code skill with the project's fflib conventions
+scripts/apex/             Demo seed and one-off scripts
+```
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+## Development process
 
-## Additional Resources
+The project is built with spec-driven development using Claude Code:
 
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
+- Each feature starts as a short spec in [`specs/`](specs/) (goal, files, checkpoint) and is implemented on its own branch and pull request.
+- A Claude Code skill in `.claude/skills/` holds the architecture rules (fflib layers, metadata rules, test strategy), so every change follows the same conventions.
+- Code audits are kept in `docs/reviews/`.
+
+## Roadmap / backlog
+
+- Adjust the commission when the amount of an already won opportunity changes.
+- Prevent overlapping bands in a plan.
+- Automatic retry of failed ERP exports.
+- Batch Apex for large payout periods.
+
+## License
+
+The project code is under the [MIT License](LICENSE). The libraries in `libs/` keep their original fflib BSD licenses.
+
+## Author
+
+**Leandro Rocha** — [LinkedIn](LINKEDIN_URL) · [Trailhead](TRAILHEAD_URL)

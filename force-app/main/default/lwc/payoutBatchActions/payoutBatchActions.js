@@ -9,7 +9,14 @@ import CURRENCY_CODE from "@salesforce/i18n/currency";
 const ACTION_LABELS = {
   prepare: "Preparar lote",
   approve: "Aprovar",
-  markPaid: "Marcar como pago"
+  markPaid: "Marcar como pago",
+  export: "Enviar ao ERP"
+};
+
+// export only queues the ERP call, so its toast must not say it is done
+const SUCCESS_MESSAGES = {
+  export:
+    "Envio ao ERP iniciado. O status muda para Exported quando o ERP confirmar."
 };
 
 const GENERIC_ERROR = "Não foi possível concluir a ação. Tente novamente.";
@@ -44,7 +51,11 @@ export default class PayoutBatchActions extends LightningElement {
       await runAction({ batchId: this.recordId, action });
       await refreshApex(this.wiredSummary);
       await notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-      this.toast("success", "Sucesso", `${ACTION_LABELS[action]}: concluído.`);
+      this.toast(
+        "success",
+        "Sucesso",
+        SUCCESS_MESSAGES[action] ?? `${ACTION_LABELS[action]}: concluído.`
+      );
     } catch (e) {
       this.toast("error", "Erro", messageOf(e));
     } finally {

@@ -78,7 +78,8 @@ describe("c-payout-batch-actions", () => {
   it.each([
     ["prepare", "Preparar lote"],
     ["approve", "Aprovar"],
-    ["markPaid", "Marcar como pago"]
+    ["markPaid", "Marcar como pago"],
+    ["export", "Enviar ao ERP"]
   ])("labels the %s button as %s", async (action, label) => {
     const element = await render(summary(action));
 
@@ -114,6 +115,23 @@ describe("c-payout-batch-actions", () => {
     expect(toasts).toHaveBeenCalledTimes(1);
     expect(toasts.mock.calls[0][0].detail.variant).toBe("success");
     expect(byId(element, "spinner")).toBeNull();
+  });
+
+  it("says the ERP export was queued, not finished", async () => {
+    runAction.mockResolvedValue();
+    const element = await render(summary("export", "Paid"));
+    const toasts = listenToasts(element);
+
+    byId(element, "action").click();
+    await flushPromises();
+
+    expect(runAction).toHaveBeenCalledWith({
+      batchId: RECORD_ID,
+      action: "export"
+    });
+    const detail = toasts.mock.calls[0][0].detail;
+    expect(detail.variant).toBe("success");
+    expect(detail.message).toContain("Envio ao ERP iniciado");
   });
 
   it("shows the spinner while the action runs", async () => {

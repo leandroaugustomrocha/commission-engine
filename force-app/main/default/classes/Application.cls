@@ -5,7 +5,8 @@ public with sharing class Application {
       Commission_Rule__c.SObjectType,
       Plan_Assignment__c.SObjectType,
       Payout_Batch__c.SObjectType,
-      Commission__c.SObjectType
+      Commission__c.SObjectType,
+      Integration_Log__c.SObjectType
     }
   );
 
@@ -33,7 +34,8 @@ public with sharing class Application {
   public static final fflib_Application.ServiceFactory Service = new fflib_Application.ServiceFactory(
     new Map<Type, Type>{
       ICommissionsService.class => CommissionsServiceImpl.class,
-      IPayoutService.class => PayoutServiceImpl.class
+      IPayoutService.class => PayoutServiceImpl.class,
+      IErpPayoutClient.class => ErpPayoutClientImpl.class
     }
   );
 }

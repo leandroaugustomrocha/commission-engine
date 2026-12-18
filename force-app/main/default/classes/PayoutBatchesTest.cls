@@ -152,7 +152,7 @@ private class PayoutBatchesTest {
       PayoutBatches.STATUS_DRAFT => 'prepare',
       PayoutBatches.STATUS_PENDING_APPROVAL => 'approve',
       PayoutBatches.STATUS_APPROVED => 'markPaid',
-      PayoutBatches.STATUS_PAID => null,
+      PayoutBatches.STATUS_PAID => 'export',
       PayoutBatches.STATUS_EXPORTED => null,
       'Unknown' => null
     };

@@ -146,6 +146,74 @@ private class PayoutBatchesTest {
     );
   }
 
+  // ---------- fields written by a status step ----------
+
+  @IsTest
+  static void onValidate_totalChangeWithDraftToPendingApproval_noErrors() {
+    assertFieldChange(
+      PayoutBatches.STATUS_DRAFT,
+      PayoutBatches.STATUS_PENDING_APPROVAL,
+      Payout_Batch__c.Total_Amount__c,
+      100,
+      null
+    );
+  }
+
+  @IsTest
+  static void onValidate_totalChangeWithoutStatusChange_errorOnTotal() {
+    assertFieldChange(
+      PayoutBatches.STATUS_DRAFT,
+      PayoutBatches.STATUS_DRAFT,
+      Payout_Batch__c.Total_Amount__c,
+      100,
+      Payout_Batch__c.Total_Amount__c
+    );
+  }
+
+  @IsTest
+  static void onValidate_totalChangeWithPendingApprovalToApproved_errorOnTotal() {
+    assertFieldChange(
+      PayoutBatches.STATUS_PENDING_APPROVAL,
+      PayoutBatches.STATUS_APPROVED,
+      Payout_Batch__c.Total_Amount__c,
+      100,
+      Payout_Batch__c.Total_Amount__c
+    );
+  }
+
+  @IsTest
+  static void onValidate_erpReferenceChangeWithPaidToExported_noErrors() {
+    assertFieldChange(
+      PayoutBatches.STATUS_PAID,
+      PayoutBatches.STATUS_EXPORTED,
+      Payout_Batch__c.ERP_Reference__c,
+      'ERP-1',
+      null
+    );
+  }
+
+  @IsTest
+  static void onValidate_erpReferenceChangeWithoutStatusChange_errorOnErpReference() {
+    assertFieldChange(
+      PayoutBatches.STATUS_EXPORTED,
+      PayoutBatches.STATUS_EXPORTED,
+      Payout_Batch__c.ERP_Reference__c,
+      'ERP-2',
+      Payout_Batch__c.ERP_Reference__c
+    );
+  }
+
+  @IsTest
+  static void onValidate_erpReferenceChangeWithApprovedToPaid_errorOnErpReference() {
+    assertFieldChange(
+      PayoutBatches.STATUS_APPROVED,
+      PayoutBatches.STATUS_PAID,
+      Payout_Batch__c.ERP_Reference__c,
+      'ERP-1',
+      Payout_Batch__c.ERP_Reference__c
+    );
+  }
+
   @IsTest
   static void nextAction_everyStatus_returnsServiceActionOrNull() {
     Map<String, String> expected = new Map<String, String>{
@@ -189,6 +257,24 @@ private class PayoutBatchesTest {
       records,
       existing(records, fromStatus, START_DATE)
     );
+    fflib_SObjectDomain.triggerHandler(PayoutBatches.class);
+    assertErrors(expectedField);
+  }
+
+  // The field goes from empty to newValue together with the fromStatus -> toStatus change
+  private static void assertFieldChange(
+    String fromStatus,
+    String toStatus,
+    SObjectField field,
+    Object newValue,
+    SObjectField expectedField
+  ) {
+    List<Payout_Batch__c> records = batches(toStatus, START_DATE, END_DATE);
+    Map<Id, SObject> existing = existing(records, fromStatus, START_DATE);
+    for (Payout_Batch__c batch : records) {
+      batch.put(field, newValue);
+    }
+    fflib_SObjectDomain.Test.Database.onUpdate(records, existing);
     fflib_SObjectDomain.triggerHandler(PayoutBatches.class);
     assertErrors(expectedField);
   }

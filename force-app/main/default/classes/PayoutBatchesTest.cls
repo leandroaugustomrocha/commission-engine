@@ -147,6 +147,26 @@ private class PayoutBatchesTest {
   }
 
   @IsTest
+  static void nextAction_everyStatus_returnsServiceActionOrNull() {
+    Map<String, String> expected = new Map<String, String>{
+      PayoutBatches.STATUS_DRAFT => 'prepare',
+      PayoutBatches.STATUS_PENDING_APPROVAL => 'approve',
+      PayoutBatches.STATUS_APPROVED => 'markPaid',
+      PayoutBatches.STATUS_PAID => null,
+      PayoutBatches.STATUS_EXPORTED => null,
+      'Unknown' => null
+    };
+    for (String status : expected.keySet()) {
+      Assert.areEqual(
+        expected.get(status),
+        PayoutBatches.nextAction(status),
+        'Next action for ' + status
+      );
+    }
+    Assert.isNull(PayoutBatches.nextAction(null), 'Next action for null');
+  }
+
+  @IsTest
   static void newInstance_records_returnsPayoutBatchesDomain() {
     Assert.isInstanceOfType(
       PayoutBatches.newInstance(

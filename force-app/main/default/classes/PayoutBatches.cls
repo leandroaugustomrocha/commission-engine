@@ -82,7 +82,37 @@ public inherited sharing class PayoutBatches extends fflib_SObjectDomain impleme
           'The period can only change while the batch is Draft.'
         );
       }
+      // Each field is written only by its own status step (prepare and ERP export)
+      if (
+        batch.Total_Amount__c != old.Total_Amount__c &&
+        !isStep(old, batch, STATUS_DRAFT, STATUS_PENDING_APPROVAL)
+      ) {
+        fail(
+          batch,
+          Payout_Batch__c.Total_Amount__c,
+          'Total Amount can only change when the batch moves from Draft to Pending Approval.'
+        );
+      }
+      if (
+        batch.ERP_Reference__c != old.ERP_Reference__c &&
+        !isStep(old, batch, STATUS_PAID, STATUS_EXPORTED)
+      ) {
+        fail(
+          batch,
+          Payout_Batch__c.ERP_Reference__c,
+          'ERP Reference can only change when the batch moves from Paid to Exported.'
+        );
+      }
     }
+  }
+
+  private static Boolean isStep(
+    Payout_Batch__c old,
+    Payout_Batch__c batch,
+    String fromStatus,
+    String toStatus
+  ) {
+    return old.Status__c == fromStatus && batch.Status__c == toStatus;
   }
 
   private void validatePeriod(Payout_Batch__c batch) {

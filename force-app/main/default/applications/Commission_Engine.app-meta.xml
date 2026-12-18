@@ -17,5 +17,6 @@
     <tabs>Commission_Plan__c</tabs>
     <tabs>Commission__c</tabs>
     <tabs>Payout_Batch__c</tabs>
+    <tabs>Integration_Log__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

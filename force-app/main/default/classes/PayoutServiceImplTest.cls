@@ -247,15 +247,15 @@ private class PayoutServiceImplTest {
   }
 
   @IsTest
-  static void getSummary_paidBatch_noNextAction() {
+  static void getSummary_exportedBatch_noNextAction() {
     // Arrange
-    stub(batch(PayoutBatches.STATUS_PAID), new List<Commission__c>());
+    stub(batch(PayoutBatches.STATUS_EXPORTED), new List<Commission__c>());
 
     // Act
     PayoutBatchSummary summary = PayoutService.getSummary(batchId);
 
     // Assert
-    Assert.isNull(summary.nextAction, 'A paid batch offers no action');
+    Assert.isNull(summary.nextAction, 'An exported batch offers no action');
   }
 
   @IsTest
@@ -339,17 +339,62 @@ private class PayoutServiceImplTest {
     // Act
     String message;
     try {
+      PayoutService.runAction(batchId, 'archive');
+    } catch (PayoutService.PayoutServiceException e) {
+      message = e.getMessage();
+    }
+
+    // Assert
+    Assert.areEqual('Ação desconhecida: archive.', message, 'message');
+    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, mocks.never()))
+      .registerDirty(fflib_Match.anySObject());
+    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, mocks.never()))
+      .commitWork();
+  }
+
+  // ---------- export ----------
+
+  @IsTest
+  static void export_batchNotPaid_throwsWithoutQueueing() {
+    // Arrange
+    stub(batch(PayoutBatches.STATUS_APPROVED), new List<Commission__c>());
+
+    // Act
+    String message;
+    try {
+      PayoutService.export(batchId);
+    } catch (PayoutService.PayoutServiceException e) {
+      message = e.getMessage();
+    }
+
+    // Assert
+    Assert.areEqual(
+      'O lote PAY-0001 está com status Approved; esta ação exige status Paid.',
+      message,
+      'Only a Paid batch can be sent to the ERP'
+    );
+    Assert.areEqual(0, Limits.getQueueableJobs(), 'No job may be queued');
+  }
+
+  @IsTest
+  static void runAction_exportOnExportedBatch_throwsWithoutQueueing() {
+    // Arrange
+    stub(batch(PayoutBatches.STATUS_EXPORTED), new List<Commission__c>());
+
+    // Act
+    String message;
+    try {
       PayoutService.runAction(batchId, 'export');
     } catch (PayoutService.PayoutServiceException e) {
       message = e.getMessage();
     }
 
     // Assert
-    Assert.areEqual('Ação desconhecida: export.', message, 'message');
-    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, mocks.never()))
-      .registerDirty(fflib_Match.anySObject());
-    ((fflib_ISObjectUnitOfWork) mocks.verify(uowMock, mocks.never()))
-      .commitWork();
+    Assert.isTrue(
+      message?.endsWith('esta ação exige status Paid.'),
+      'runAction must route export to the Paid check: ' + message
+    );
+    Assert.areEqual(0, Limits.getQueueableJobs(), 'No job may be queued');
   }
 
   // ---------- helpers ----------

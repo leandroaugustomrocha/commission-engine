@@ -11,6 +11,10 @@ public with sharing class PayoutService {
     service().markPaid(batchId);
   }
 
+  public static void export(Id batchId) {
+    service().export(batchId);
+  }
+
   public static PayoutBatchSummary getSummary(Id batchId) {
     return service().getSummary(batchId);
   }

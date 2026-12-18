@@ -41,6 +41,12 @@ public inherited sharing class PayoutServiceImpl implements IPayoutService {
     );
   }
 
+  // Queues the ERP call; the job moves the batch to Exported when the ERP accepts it
+  public void export(Id batchId) {
+    batchIn(batchId, PayoutBatches.STATUS_PAID);
+    System.enqueueJob(new PayoutExportJob(batchId));
+  }
+
   // Read only: what the payout screen shows and which action it offers
   public PayoutBatchSummary getSummary(Id batchId) {
     Payout_Batch__c batch = batchById(batchId);
@@ -64,6 +70,9 @@ public inherited sharing class PayoutServiceImpl implements IPayoutService {
       }
       when 'markPaid' {
         markPaid(batchId);
+      }
+      when 'export' {
+        export(batchId);
       }
       when else {
         throw new PayoutService.PayoutServiceException(
